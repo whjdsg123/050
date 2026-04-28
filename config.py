@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List, Dict
 from dataclasses import dataclass, field
 
 
@@ -28,6 +28,44 @@ class Neo4jConfig:
     user: str = "neo4j"
     password: str = "password"
     database: str = "neo4j"
+    max_connection_pool_size: int = 50
+    connection_timeout: int = 30
+
+
+@dataclass
+class CrawlerConfig:
+    sites: List[Dict] = field(default_factory=lambda: [
+        {
+            "name": "zhongyaocai",
+            "start_urls": ["https://www.zhongyaocai.com/"],
+            "allowed_domains": ["zhongyaocai.com"],
+        },
+    ])
+    download_delay: float = 1.0
+    concurrent_requests: int = 16
+    item_pipelines: Dict = field(default_factory=lambda: {
+        "backend.crawler.pipelines.HerbPipeline": 300,
+        "backend.crawler.pipelines.Neo4jPipeline": 400,
+    })
+    output_dir: str = "data/raw/crawler"
+
+
+@dataclass
+class NLPConfig:
+    jieba_dict_path: Optional[str] = None
+    stop_words_path: Optional[str] = None
+    intent_threshold: float = 0.6
+    default_intent: str = "unknown"
+
+
+@dataclass
+class SpeechConfig:
+    language: str = "zh-CN"
+    sample_rate: int = 16000
+    channels: int = 1
+    chunk: int = 1024
+    timeout: int = 5
+    phrase_time_limit: int = 10
 
 
 @dataclass
@@ -53,6 +91,9 @@ class Config:
     # 各模块配置
     image_recognition: ImageRecognitionConfig = field(default_factory=ImageRecognitionConfig)
     neo4j: Neo4jConfig = field(default_factory=Neo4jConfig)
+    crawler: CrawlerConfig = field(default_factory=CrawlerConfig)
+    nlp: NLPConfig = field(default_factory=NLPConfig)
+    speech: SpeechConfig = field(default_factory=SpeechConfig)
     api: APIConfig = field(default_factory=APIConfig)
 
     def __post_init__(self):
